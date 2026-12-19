@@ -1643,6 +1643,13 @@ impl<T: Real> AsMut<[T; 10]> for SymmetricGMat4<T> {
     }
 }
 
+impl From<SymmetricGMat4<f32>> for SymmetricGMat4<f64> {
+    #[inline]
+    fn from(value: SymmetricGMat4<f32>) -> Self {
+        value.cast()
+    }
+}
+
 impl<T: Real> From<SymmetricGMat4<T>> for GMat4<T> {
     #[inline]
     fn from(mat: SymmetricGMat4<T>) -> Self {

@@ -1240,6 +1240,13 @@ impl<T: Real> AsMut<[T; 3]> for SymmetricGMat2<T> {
     }
 }
 
+impl From<SymmetricGMat2<f32>> for SymmetricGMat2<f64> {
+    #[inline]
+    fn from(value: SymmetricGMat2<f32>) -> Self {
+        value.cast()
+    }
+}
+
 impl<T: Real> From<SymmetricGMat2<T>> for GMat2<T> {
     #[inline]
     fn from(mat: SymmetricGMat2<T>) -> Self {

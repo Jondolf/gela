@@ -2336,6 +2336,13 @@ impl<T: Copy> IndexMut<usize> for GVec2<T> {
     }
 }
 
+impl From<GVec2<f32>> for GVec2<f64> {
+    #[inline]
+    fn from(value: GVec2<f32>) -> Self {
+        value.cast()
+    }
+}
+
 impl<T: Copy> From<[T; 2]> for GVec2<T> {
     #[inline]
     fn from(comps: [T; 2]) -> Self {

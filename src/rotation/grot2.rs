@@ -863,6 +863,13 @@ impl<'a, T: Real> Product<&'a GRot2<T>> for GRot2<T> {
     }
 }
 
+impl From<GRot2<f32>> for GRot2<f64> {
+    #[inline]
+    fn from(value: GRot2<f32>) -> Self {
+        value.cast()
+    }
+}
+
 impl<T: Real> From<T> for GRot2<T> {
     /// Creates a 2D rotation from an angle in radians.
     #[inline]

@@ -236,6 +236,13 @@ impl<T: Real> Default for GIso2<T> {
     }
 }
 
+impl From<GIso2<f32>> for GIso2<f64> {
+    #[inline]
+    fn from(value: GIso2<f32>) -> Self {
+        value.cast()
+    }
+}
+
 impl<T: Real> From<GIso2<T>> for GAffine2<T> {
     #[inline]
     fn from(isometry: GIso2<T>) -> Self {

@@ -1755,6 +1755,13 @@ impl<'a, T: Real> Product<&'a GMat4<T>> for GMat4<T> {
     }
 }
 
+impl From<GMat4<f32>> for GMat4<f64> {
+    #[inline]
+    fn from(value: GMat4<f32>) -> Self {
+        value.cast()
+    }
+}
+
 impl<T: Real> AsRef<[T; 16]> for GMat4<T> {
     #[inline]
     fn as_ref(&self) -> &[T; 16] {

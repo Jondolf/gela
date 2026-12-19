@@ -1302,6 +1302,13 @@ impl<'a, T: Real> Product<&'a GRot3<T>> for GRot3<T> {
     }
 }
 
+impl From<GRot3<f32>> for GRot3<f64> {
+    #[inline]
+    fn from(value: GRot3<f32>) -> Self {
+        value.cast()
+    }
+}
+
 impl<T: Real> From<GRot3<T>> for GVec4<T> {
     #[inline]
     fn from(v: GRot3<T>) -> Self {

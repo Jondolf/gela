@@ -438,6 +438,13 @@ impl<T: Real> Default for GAffine2<T> {
     }
 }
 
+impl From<GAffine2<f32>> for GAffine2<f64> {
+    #[inline]
+    fn from(value: GAffine2<f32>) -> Self {
+        value.cast()
+    }
+}
+
 impl<T: Real> From<GAffine2<T>> for GMat3<T> {
     #[inline]
     fn from(affine: GAffine2<T>) -> Self {
