@@ -863,6 +863,14 @@ impl<'a, T: Real> Product<&'a GRot2<T>> for GRot2<T> {
     }
 }
 
+impl<T: Real> From<T> for GRot2<T> {
+    /// Creates a 2D rotation from an angle in radians.
+    #[inline]
+    fn from(angle: T) -> Self {
+        Self::from_radians(angle)
+    }
+}
+
 impl<T: Real> From<GRot2<T>> for GVec2<T> {
     #[inline]
     fn from(v: GRot2<T>) -> Self {
