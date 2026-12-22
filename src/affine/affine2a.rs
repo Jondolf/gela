@@ -133,14 +133,14 @@ impl Affine2A {
     }
 
     /// Creates an affine transformation from the elements in `if_true` and `if_false`,
-    /// selecting which to use based on the given `boolean`.
+    /// selecting which to use based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select(boolean: bool, if_true: Self, if_false: Self) -> Self {
-        if boolean { if_true } else { if_false }
+    pub fn select(mask: bool, if_true: Self, if_false: Self) -> Self {
+        if mask { if_true } else { if_false }
     }
 
     /// Creates an affine transform that changes scale.

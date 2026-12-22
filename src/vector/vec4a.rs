@@ -50,7 +50,7 @@ pub struct Vec4A(f32x4);
 
 /// Wraps a SIMD comparison mask in a [`BVec4A`].
 #[inline(always)]
-fn mask_to_bvec(m: <f32x4 as SimdLike>::Bool) -> BVec4A {
+fn mask_to_bvec(m: <f32x4 as SimdLike>::Mask) -> BVec4A {
     BVec4A::from_mask(m)
 }
 
@@ -135,14 +135,14 @@ impl Vec4A {
     }
 
     /// Creates a vector from the elements in `if_true` and `if_false`, selecting which to use
-    /// based on the given `boolean`.
+    /// based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select(boolean: bool, if_true: Self, if_false: Self) -> Self {
-        if boolean { if_true } else { if_false }
+    pub fn select(mask: bool, if_true: Self, if_false: Self) -> Self {
+        if mask { if_true } else { if_false }
     }
 
     /// Creates a vector from the elements in `if_true` and `if_false`, selecting which to use

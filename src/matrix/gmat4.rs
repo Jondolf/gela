@@ -225,18 +225,21 @@ impl<T: Real> GMat4<T> {
     }
 
     /// Creates a matrix from the elements in `if_true` and `if_false`, selecting which to use
-    /// based on the given `boolean`.
+    /// based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select<B: Select<T>>(boolean: B, if_true: Self, if_false: Self) -> Self {
+    pub fn select<M: MaskLike>(mask: M, if_true: Self, if_false: Self) -> Self
+    where
+        T: Select<M>,
+    {
         Self {
-            x_axis: GVec4::select(boolean, if_true.x_axis, if_false.x_axis),
-            y_axis: GVec4::select(boolean, if_true.y_axis, if_false.y_axis),
-            z_axis: GVec4::select(boolean, if_true.z_axis, if_false.z_axis),
-            w_axis: GVec4::select(boolean, if_true.w_axis, if_false.w_axis),
+            x_axis: GVec4::select(mask, if_true.x_axis, if_false.x_axis),
+            y_axis: GVec4::select(mask, if_true.y_axis, if_false.y_axis),
+            z_axis: GVec4::select(mask, if_true.z_axis, if_false.z_axis),
+            w_axis: GVec4::select(mask, if_true.w_axis, if_false.w_axis),
         }
     }
 
@@ -616,7 +619,7 @@ impl<T: Real> GMat4<T> {
     /// only the 10 distinct elements of a symmetric matrix.
     #[inline]
     #[must_use]
-    pub fn is_symmetric(&self, max_abs_diff: T) -> T::Bool {
+    pub fn is_symmetric(&self, max_abs_diff: T) -> T::Mask {
         self.x_axis.y.sub(self.y_axis.x).abs().num_le(max_abs_diff)
             & self.x_axis.z.sub(self.z_axis.x).abs().num_le(max_abs_diff)
             & self.x_axis.w.sub(self.w_axis.x).abs().num_le(max_abs_diff)
@@ -659,7 +662,7 @@ impl<T: Real> GMat4<T> {
     /// matrix is aligned.
     #[inline(always)]
     #[must_use]
-    fn inverse_checked<const CHECKED: bool>(&self) -> (Self, T::Bool) {
+    fn inverse_checked<const CHECKED: bool>(&self) -> (Self, T::Mask) {
         let (m00, m01, m02, m03) = self.x_axis.into();
         let (m10, m11, m12, m13) = self.y_axis.into();
         let (m20, m21, m22, m23) = self.z_axis.into();
@@ -732,7 +735,7 @@ impl<T: Real> GMat4<T> {
             let invertible = dot1.num_ne(T::ZERO);
             (Self::select(invertible, inverted, Self::ZERO), invertible)
         } else {
-            (inverted, T::Bool::TRUE)
+            (inverted, T::Mask::TRUE)
         }
     }
 
@@ -1203,7 +1206,7 @@ impl<T: Real> GMat4<T> {
     /// [comparing floating point numbers](https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/).
     #[inline]
     #[must_use]
-    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Bool {
+    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Mask {
         self.x_axis.abs_diff_eq(rhs.x_axis, max_abs_diff)
             & self.y_axis.abs_diff_eq(rhs.y_axis, max_abs_diff)
             & self.z_axis.abs_diff_eq(rhs.z_axis, max_abs_diff)
@@ -1228,7 +1231,7 @@ impl<T: Float> GMat4<T> {
     /// If any element is either `NaN`, positive or negative infinity, this will return `false`.
     #[inline]
     #[must_use]
-    pub fn is_finite(&self) -> T::Bool {
+    pub fn is_finite(&self) -> T::Mask {
         self.x_axis.is_finite()
             & self.y_axis.is_finite()
             & self.z_axis.is_finite()
@@ -1238,7 +1241,7 @@ impl<T: Float> GMat4<T> {
     /// Returns `true` if any elements are `NaN`.
     #[inline]
     #[must_use]
-    pub fn is_nan(&self) -> T::Bool {
+    pub fn is_nan(&self) -> T::Mask {
         self.x_axis.is_nan() | self.y_axis.is_nan() | self.z_axis.is_nan() | self.w_axis.is_nan()
     }
 }

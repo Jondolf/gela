@@ -9,7 +9,7 @@ use core::{
 
 use gnum::{
     num::{Float, NumCast, Real},
-    simd::Select,
+    simd::{MaskLike, Select},
 };
 
 #[cfg(feature = "zerocopy")]
@@ -96,16 +96,19 @@ impl<T: Real> GRot2<T> {
     }
 
     /// Creates a 2D rotation from the elements in `if_true` and `if_false`, selecting which to use
-    /// based on the given `boolean`.
+    /// based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select<B: Select<T>>(boolean: B, if_true: Self, if_false: Self) -> Self {
+    pub fn select<M: MaskLike>(mask: M, if_true: Self, if_false: Self) -> Self
+    where
+        T: Select<M>,
+    {
         Self {
-            cos: boolean.select(if_true.cos, if_false.cos),
-            sin: boolean.select(if_true.sin, if_false.sin),
+            cos: mask.select(if_true.cos, if_false.cos),
+            sin: mask.select(if_true.sin, if_false.sin),
         }
     }
 
@@ -292,14 +295,14 @@ impl<T: Real> GRot2<T> {
     /// Returns whether `self` is of length `1.0` or not.
     #[inline]
     #[must_use]
-    pub fn is_normalized(self, eps: T) -> T::Bool {
+    pub fn is_normalized(self, eps: T) -> T::Mask {
         GVec2::from(self).is_normalized(eps)
     }
 
     /// Returns whether `self` is near the identity rotation.
     #[inline]
     #[must_use]
-    pub fn is_near_identity(self) -> T::Bool {
+    pub fn is_near_identity(self) -> T::Mask {
         // Same as `GRot3::is_near_identity` but for 2D rotations.
         let threshold_sin = T::from_f32(0.000_049_692_047); // let threshold_angle = 0.002_847_144_6;
         self.cos.num_gt(T::ZERO) & self.sin.abs().num_lt(threshold_sin)
@@ -343,7 +346,7 @@ impl<T: Real> GRot2<T> {
     /// [comparing floating point numbers](https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/).
     #[inline]
     #[must_use]
-    pub fn abs_diff_eq(self, rhs: Self, max_abs_diff: T) -> T::Bool {
+    pub fn abs_diff_eq(self, rhs: Self, max_abs_diff: T) -> T::Mask {
         GVec2::from(self).abs_diff_eq(GVec2::from(rhs), max_abs_diff)
     }
 
@@ -453,14 +456,14 @@ impl<T: Float> GRot2<T> {
     /// If any element is either `NaN`, positive or negative infinity, this will return `false`.
     #[inline]
     #[must_use]
-    pub fn is_finite(self) -> T::Bool {
+    pub fn is_finite(self) -> T::Mask {
         GVec2::from(self).is_finite()
     }
 
     /// Returns `true` if any elements are `NAN`.
     #[inline]
     #[must_use]
-    pub fn is_nan(self) -> T::Bool {
+    pub fn is_nan(self) -> T::Mask {
         GVec2::from(self).is_nan()
     }
 }

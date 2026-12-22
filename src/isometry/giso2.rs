@@ -6,7 +6,7 @@ use core::{iter::Product, ops::*};
 
 use gnum::{
     num::{Float, NumCast, Real},
-    simd::Select,
+    simd::{MaskLike, Select},
 };
 
 #[cfg(feature = "zerocopy")]
@@ -49,16 +49,19 @@ impl<T: Real> GIso2<T> {
     }
 
     /// Creates an isometry from the elements in `if_true` and `if_false`,
-    /// selecting which to use based on the given `boolean`.
+    /// selecting which to use based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select<B: Select<T>>(boolean: B, if_true: Self, if_false: Self) -> Self {
+    pub fn select<M: MaskLike>(mask: M, if_true: Self, if_false: Self) -> Self
+    where
+        T: Select<M>,
+    {
         Self {
-            rotation: GRot2::select(boolean, if_true.rotation, if_false.rotation),
-            translation: GVec2::select(boolean, if_true.translation, if_false.translation),
+            rotation: GRot2::select(mask, if_true.rotation, if_false.rotation),
+            translation: GVec2::select(mask, if_true.translation, if_false.translation),
         }
     }
 
@@ -124,7 +127,7 @@ impl<T: Real> GIso2<T> {
     /// [comparing floating point numbers](https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/).
     #[inline]
     #[must_use]
-    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Bool {
+    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Mask {
         self.rotation.abs_diff_eq(rhs.rotation, max_abs_diff)
             & self.translation.abs_diff_eq(rhs.translation, max_abs_diff)
     }
@@ -135,14 +138,14 @@ impl<T: Float> GIso2<T> {
     /// If any element is either `NaN`, positive or negative infinity, this will return `false`.
     #[inline]
     #[must_use]
-    pub fn is_finite(&self) -> T::Bool {
+    pub fn is_finite(&self) -> T::Mask {
         self.rotation.is_finite() & self.translation.is_finite()
     }
 
     /// Returns `true` if any elements are `NaN`.
     #[inline]
     #[must_use]
-    pub fn is_nan(&self) -> T::Bool {
+    pub fn is_nan(&self) -> T::Mask {
         self.rotation.is_nan() | self.translation.is_nan()
     }
 }

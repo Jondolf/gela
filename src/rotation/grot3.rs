@@ -100,18 +100,21 @@ impl<T: Real> GRot3<T> {
     }
 
     /// Creates a 3D rotation from the elements in `if_true` and `if_false`, selecting which to use
-    /// based on the given `boolean`.
+    /// based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select<B: Select<T>>(boolean: B, if_true: Self, if_false: Self) -> Self {
+    pub fn select<M: MaskLike>(mask: M, if_true: Self, if_false: Self) -> Self
+    where
+        T: Select<M>,
+    {
         Self {
-            x: boolean.select(if_true.x, if_false.x),
-            y: boolean.select(if_true.y, if_false.y),
-            z: boolean.select(if_true.z, if_false.z),
-            w: boolean.select(if_true.w, if_false.w),
+            x: mask.select(if_true.x, if_false.x),
+            y: mask.select(if_true.y, if_false.y),
+            z: mask.select(if_true.z, if_false.z),
+            w: mask.select(if_true.w, if_false.w),
         }
     }
 
@@ -652,14 +655,14 @@ impl<T: Real> GRot3<T> {
     /// Returns whether `self` is of length `1.0` or not.
     #[inline]
     #[must_use]
-    pub fn is_normalized(self, eps: T) -> T::Bool {
+    pub fn is_normalized(self, eps: T) -> T::Mask {
         GVec4::from(self).is_normalized(eps)
     }
 
     /// Returns whether `self` is near the identity rotation.
     #[inline]
     #[must_use]
-    pub fn is_near_identity(self) -> T::Bool {
+    pub fn is_near_identity(self) -> T::Mask {
         // Based on https://github.com/nfrechette/rtm `rtm::quat_near_identity`.
         //
         // Because of floating point precision, we cannot represent very small rotations.
@@ -722,7 +725,7 @@ impl<T: Real> GRot3<T> {
     /// [comparing floating point numbers](https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/).
     #[inline]
     #[must_use]
-    pub fn abs_diff_eq(self, rhs: Self, max_abs_diff: T) -> T::Bool {
+    pub fn abs_diff_eq(self, rhs: Self, max_abs_diff: T) -> T::Mask {
         GVec4::from(self).abs_diff_eq(GVec4::from(rhs), max_abs_diff)
     }
 
@@ -878,14 +881,14 @@ impl<T: Float> GRot3<T> {
     /// If any element is either `NaN`, positive or negative infinity, this will return `false`.
     #[inline]
     #[must_use]
-    pub fn is_finite(self) -> T::Bool {
+    pub fn is_finite(self) -> T::Mask {
         GVec4::from(self).is_finite()
     }
 
     /// Returns `true` if any elements are `NAN`.
     #[inline]
     #[must_use]
-    pub fn is_nan(self) -> T::Bool {
+    pub fn is_nan(self) -> T::Mask {
         GVec4::from(self).is_nan()
     }
 }

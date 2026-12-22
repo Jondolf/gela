@@ -169,14 +169,14 @@ impl Mat3A {
     }
 
     /// Creates a matrix from the elements in `if_true` and `if_false`, selecting which to use
-    /// based on the given `boolean`.
+    /// based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select(boolean: bool, if_true: Self, if_false: Self) -> Self {
-        if boolean { if_true } else { if_false }
+    pub fn select(mask: bool, if_true: Self, if_false: Self) -> Self {
+        if mask { if_true } else { if_false }
     }
 
     /// Creates a 3x3 matrix from a 4x4 matrix, discarding the 4th row and column.

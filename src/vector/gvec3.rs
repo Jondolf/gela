@@ -129,17 +129,20 @@ impl<T: Copy> GVec3<T> {
     }
 
     /// Creates a vector from the elements in `if_true` and `if_false`, selecting which to use
-    /// based on the given `boolean`.
+    /// based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select<B: Select<T>>(boolean: B, if_true: Self, if_false: Self) -> Self {
+    pub fn select<M: MaskLike>(mask: M, if_true: Self, if_false: Self) -> Self
+    where
+        T: Select<M>,
+    {
         Self {
-            x: boolean.select(if_true.x, if_false.x),
-            y: boolean.select(if_true.y, if_false.y),
-            z: boolean.select(if_true.z, if_false.z),
+            x: mask.select(if_true.x, if_false.x),
+            y: mask.select(if_true.y, if_false.y),
+            z: mask.select(if_true.z, if_false.z),
         }
     }
 
@@ -150,7 +153,10 @@ impl<T: Copy> GVec3<T> {
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select_mask<B: Select<T>>(mask: GVec3<B>, if_true: Self, if_false: Self) -> Self {
+    pub fn select_mask<M: MaskLike>(mask: GVec3<M>, if_true: Self, if_false: Self) -> Self
+    where
+        T: Select<M>,
+    {
         Self {
             x: mask.x.select(if_true.x, if_false.x),
             y: mask.y.select(if_true.y, if_false.y),
@@ -285,7 +291,7 @@ impl<T: Copy + NumEq> GVec3<T> {
     /// In other words, this computes `[self.x == rhs.x, self.y == rhs.y, ..]` for all elements.
     #[inline]
     #[must_use]
-    pub fn cmpeq(self, rhs: Self) -> GVec3<T::Bool> {
+    pub fn cmpeq(self, rhs: Self) -> GVec3<T::Mask> {
         GVec3::new(
             self.x.num_eq(rhs.x),
             self.y.num_eq(rhs.y),
@@ -299,7 +305,7 @@ impl<T: Copy + NumEq> GVec3<T> {
     /// In other words this computes `[self.x != rhs.x, self.y != rhs.y, ..]` for all elements.
     #[inline]
     #[must_use]
-    pub fn cmpne(self, rhs: Self) -> GVec3<T::Bool> {
+    pub fn cmpne(self, rhs: Self) -> GVec3<T::Mask> {
         GVec3::new(
             self.x.num_ne(rhs.x),
             self.y.num_ne(rhs.y),
@@ -316,7 +322,7 @@ impl<T: Copy + NumOrd> GVec3<T> {
     /// In other words this computes `[self.x >= rhs.x, self.y >= rhs.y, ..]` for all elements.
     #[inline]
     #[must_use]
-    pub fn cmpge(self, rhs: Self) -> GVec3<T::Bool> {
+    pub fn cmpge(self, rhs: Self) -> GVec3<T::Mask> {
         GVec3::new(
             self.x.num_ge(rhs.x),
             self.y.num_ge(rhs.y),
@@ -330,7 +336,7 @@ impl<T: Copy + NumOrd> GVec3<T> {
     /// In other words this computes `[self.x > rhs.x, self.y > rhs.y, ..]` for all elements.
     #[inline]
     #[must_use]
-    pub fn cmpgt(self, rhs: Self) -> GVec3<T::Bool> {
+    pub fn cmpgt(self, rhs: Self) -> GVec3<T::Mask> {
         GVec3::new(
             self.x.num_gt(rhs.x),
             self.y.num_gt(rhs.y),
@@ -344,7 +350,7 @@ impl<T: Copy + NumOrd> GVec3<T> {
     /// In other words this computes `[self.x <= rhs.x, self.y <= rhs.y, ..]` for all elements.
     #[inline]
     #[must_use]
-    pub fn cmple(self, rhs: Self) -> GVec3<T::Bool> {
+    pub fn cmple(self, rhs: Self) -> GVec3<T::Mask> {
         GVec3::new(
             self.x.num_le(rhs.x),
             self.y.num_le(rhs.y),
@@ -358,7 +364,7 @@ impl<T: Copy + NumOrd> GVec3<T> {
     /// In other words this computes `[self.x < rhs.x, self.y < rhs.y, ..]` for all elements.
     #[inline]
     #[must_use]
-    pub fn cmplt(self, rhs: Self) -> GVec3<T::Bool> {
+    pub fn cmplt(self, rhs: Self) -> GVec3<T::Mask> {
         GVec3::new(
             self.x.num_lt(rhs.x),
             self.y.num_lt(rhs.y),
@@ -667,7 +673,7 @@ impl<T: Real> GVec3<T> {
     /// Returns whether `self` is length `1.0` or not, within a certain `eps` tolerance.
     #[inline]
     #[must_use]
-    pub fn is_normalized(self, eps: T) -> T::Bool {
+    pub fn is_normalized(self, eps: T) -> T::Mask {
         (self.length_squared() + T::NEG_ONE).abs().num_le(eps)
     }
 
@@ -1150,7 +1156,7 @@ impl<T: Real> GVec3<T> {
     /// [comparing floating point numbers](https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/).
     #[inline]
     #[must_use]
-    pub fn abs_diff_eq(self, rhs: Self, max_abs_diff: T) -> T::Bool {
+    pub fn abs_diff_eq(self, rhs: Self, max_abs_diff: T) -> T::Mask {
         self.sub(rhs).abs().cmple(Self::splat(max_abs_diff)).all()
     }
 
@@ -1246,7 +1252,7 @@ impl<T: Float> GVec3<T> {
     /// `NaN`, positive or negative infinity, this will return false.
     #[inline]
     #[must_use]
-    pub fn is_finite(self) -> T::Bool {
+    pub fn is_finite(self) -> T::Mask {
         self.x.is_finite() & self.y.is_finite() & self.z.is_finite()
     }
 
@@ -1255,14 +1261,14 @@ impl<T: Float> GVec3<T> {
     /// In other words, this computes `[x.is_finite(), y.is_finite(), ...]`.
     #[inline]
     #[must_use]
-    pub fn is_finite_mask(self) -> GVec3<T::Bool> {
+    pub fn is_finite_mask(self) -> GVec3<T::Mask> {
         GVec3::new(self.x.is_finite(), self.y.is_finite(), self.z.is_finite())
     }
 
     /// Returns `true` if any elements are `NaN`.
     #[inline]
     #[must_use]
-    pub fn is_nan(self) -> T::Bool {
+    pub fn is_nan(self) -> T::Mask {
         self.x.is_nan() | self.y.is_nan() | self.z.is_nan()
     }
 
@@ -1271,7 +1277,7 @@ impl<T: Float> GVec3<T> {
     /// In other words, this computes `[x.is_nan(), y.is_nan(), ...]`.
     #[inline]
     #[must_use]
-    pub fn is_nan_mask(self) -> GVec3<T::Bool> {
+    pub fn is_nan_mask(self) -> GVec3<T::Mask> {
         GVec3::new(self.x.is_nan(), self.y.is_nan(), self.z.is_nan())
     }
 

@@ -130,12 +130,12 @@ impl BVec4A {
     }
 
     #[inline(always)]
-    pub(crate) fn from_mask(mask: <gimd::f32x4 as SimdLike>::Bool) -> Self {
+    pub(crate) fn from_mask(mask: <gimd::f32x4 as SimdLike>::Mask) -> Self {
         Self(i32x4::from_inner(MaskCast::to_int(mask)))
     }
 
     #[inline(always)]
-    pub(crate) fn to_mask(self) -> <gimd::f32x4 as SimdLike>::Bool {
+    pub(crate) fn to_mask(self) -> <gimd::f32x4 as SimdLike>::Mask {
         MaskCast::from_int(self.0.into_inner())
     }
 }

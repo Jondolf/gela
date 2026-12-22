@@ -188,9 +188,9 @@ dependencies = [
 
 [[package]]
 name = "gimd"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a56cf973943f075d7bb641c5f298c801eb954134c1b7064e03efd4e4b5cda745"
+checksum = "dba1b26e9cd070d6a063ea961286fadc323bd75b61ff86107bfe42874f4bbbba"
 dependencies = [
  "bytemuck",
  "gnum",
@@ -200,9 +200,9 @@ dependencies = [
 
 [[package]]
 name = "gnum"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de0ae90cf4a0b4ee4d96a6e3c00439b1c0bd18cc96c40c240ec5b42d8ee5ef00"
+checksum = "09f1c83e87f18bae3389b02cc29f0391aaecd8721163ab46ac0a1fbd28e0d935"
 dependencies = [
  "wide",
 ]

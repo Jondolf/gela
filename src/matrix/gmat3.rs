@@ -169,17 +169,20 @@ impl<T: Real> GMat3<T> {
     }
 
     /// Creates a matrix from the elements in `if_true` and `if_false`, selecting which to use
-    /// based on the given `boolean`.
+    /// based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select<B: Select<T>>(boolean: B, if_true: Self, if_false: Self) -> Self {
+    pub fn select<M: MaskLike>(mask: M, if_true: Self, if_false: Self) -> Self
+    where
+        T: Select<M>,
+    {
         Self {
-            x_axis: GVec3::select(boolean, if_true.x_axis, if_false.x_axis),
-            y_axis: GVec3::select(boolean, if_true.y_axis, if_false.y_axis),
-            z_axis: GVec3::select(boolean, if_true.z_axis, if_false.z_axis),
+            x_axis: GVec3::select(mask, if_true.x_axis, if_false.x_axis),
+            y_axis: GVec3::select(mask, if_true.y_axis, if_false.y_axis),
+            z_axis: GVec3::select(mask, if_true.z_axis, if_false.z_axis),
         }
     }
 
@@ -502,7 +505,7 @@ impl<T: Real> GMat3<T> {
     /// only the 6 distinct elements of a symmetric matrix.
     #[inline]
     #[must_use]
-    pub fn is_symmetric(&self, max_abs_diff: T) -> T::Bool {
+    pub fn is_symmetric(&self, max_abs_diff: T) -> T::Mask {
         self.x_axis.y.sub(self.y_axis.x).abs().num_le(max_abs_diff)
             & self.x_axis.z.sub(self.z_axis.x).abs().num_le(max_abs_diff)
             & self.y_axis.z.sub(self.z_axis.y).abs().num_le(max_abs_diff)
@@ -528,7 +531,7 @@ impl<T: Real> GMat3<T> {
     /// matrix is aligned.
     #[inline(always)]
     #[must_use]
-    fn inverse_checked<const CHECKED: bool>(&self) -> (Self, T::Bool) {
+    fn inverse_checked<const CHECKED: bool>(&self) -> (Self, T::Mask) {
         let tmp0 = self.y_axis.cross(self.z_axis);
         let tmp1 = self.z_axis.cross(self.x_axis);
         let tmp2 = self.x_axis.cross(self.y_axis);
@@ -540,7 +543,7 @@ impl<T: Real> GMat3<T> {
             let invertible = det.num_ne(T::ZERO);
             (Self::select(invertible, inverted, Self::ZERO), invertible)
         } else {
-            (inverted, T::Bool::TRUE)
+            (inverted, T::Mask::TRUE)
         }
     }
 
@@ -718,7 +721,7 @@ impl<T: Real> GMat3<T> {
     /// [comparing floating point numbers](https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/).
     #[inline]
     #[must_use]
-    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Bool {
+    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Mask {
         self.x_axis.abs_diff_eq(rhs.x_axis, max_abs_diff)
             & self.y_axis.abs_diff_eq(rhs.y_axis, max_abs_diff)
             & self.z_axis.abs_diff_eq(rhs.z_axis, max_abs_diff)
@@ -737,14 +740,14 @@ impl<T: Float> GMat3<T> {
     /// If any element is either `NaN`, positive or negative infinity, this will return `false`.
     #[inline]
     #[must_use]
-    pub fn is_finite(&self) -> T::Bool {
+    pub fn is_finite(&self) -> T::Mask {
         self.x_axis.is_finite() & self.y_axis.is_finite() & self.z_axis.is_finite()
     }
 
     /// Returns `true` if any elements are `NaN`.
     #[inline]
     #[must_use]
-    pub fn is_nan(&self) -> T::Bool {
+    pub fn is_nan(&self) -> T::Mask {
         self.x_axis.is_nan() | self.y_axis.is_nan() | self.z_axis.is_nan()
     }
 }

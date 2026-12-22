@@ -221,20 +221,23 @@ impl<T: Real> SymmetricGMat3<T> {
     }
 
     /// Creates a symmetric 3x3 matrix from the elements in `if_true` and `if_false`
-    /// selecting which to use based on the given `boolean`.
+    /// selecting which to use based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select<B: Select<T>>(boolean: B, if_true: Self, if_false: Self) -> Self {
+    pub fn select<M: MaskLike>(mask: M, if_true: Self, if_false: Self) -> Self
+    where
+        T: Select<M>,
+    {
         Self::new(
-            B::select(boolean, if_true.m00, if_false.m00),
-            B::select(boolean, if_true.m01, if_false.m01),
-            B::select(boolean, if_true.m02, if_false.m02),
-            B::select(boolean, if_true.m11, if_false.m11),
-            B::select(boolean, if_true.m12, if_false.m12),
-            B::select(boolean, if_true.m22, if_false.m22),
+            M::select(mask, if_true.m00, if_false.m00),
+            M::select(mask, if_true.m01, if_false.m01),
+            M::select(mask, if_true.m02, if_false.m02),
+            M::select(mask, if_true.m11, if_false.m11),
+            M::select(mask, if_true.m12, if_false.m12),
+            M::select(mask, if_true.m22, if_false.m22),
         )
     }
 
@@ -727,7 +730,7 @@ impl<T: Real> SymmetricGMat3<T> {
     /// [comparing floating point numbers](https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/).
     #[inline]
     #[must_use]
-    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Bool {
+    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Mask {
         self.m00.sub(rhs.m00).abs().num_le(max_abs_diff)
             & self.m01.sub(rhs.m01).abs().num_le(max_abs_diff)
             & self.m02.sub(rhs.m02).abs().num_le(max_abs_diff)
@@ -756,7 +759,7 @@ impl<T: Float> SymmetricGMat3<T> {
     /// If any element is either `NaN`, positive or negative infinity, this will return `false`.
     #[inline]
     #[must_use]
-    pub fn is_finite(&self) -> T::Bool {
+    pub fn is_finite(&self) -> T::Mask {
         self.m00.is_finite()
             & self.m01.is_finite()
             & self.m02.is_finite()
@@ -768,7 +771,7 @@ impl<T: Float> SymmetricGMat3<T> {
     /// Returns `true` if any elements are `NaN`.
     #[inline]
     #[must_use]
-    pub fn is_nan(&self) -> T::Bool {
+    pub fn is_nan(&self) -> T::Mask {
         self.m00.is_nan()
             | self.m01.is_nan()
             | self.m02.is_nan()

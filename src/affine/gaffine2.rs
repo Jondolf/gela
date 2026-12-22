@@ -8,7 +8,7 @@ use core::{iter::Product, ops::*};
 
 use gnum::{
     num::{Float, NumCast, Real},
-    simd::Select,
+    simd::{MaskLike, Select},
 };
 
 #[cfg(feature = "zerocopy")]
@@ -127,16 +127,19 @@ impl<T: Real> GAffine2<T> {
     }
 
     /// Creates an affine transformation from the elements in `if_true` and `if_false`,
-    /// selecting which to use based on the given `boolean`.
+    /// selecting which to use based on the given `mask`.
     ///
-    /// A true boolean uses the corresponding element from `if_true`, and false
+    /// A true mask uses the corresponding element from `if_true`, and false
     /// uses the element from `if_false`.
     #[inline]
     #[must_use]
-    pub fn select<B: Select<T>>(boolean: B, if_true: Self, if_false: Self) -> Self {
+    pub fn select<M: MaskLike>(mask: M, if_true: Self, if_false: Self) -> Self
+    where
+        T: Select<M>,
+    {
         Self {
-            matrix2: GMat2::select(boolean, if_true.matrix2, if_false.matrix2),
-            translation: GVec2::select(boolean, if_true.translation, if_false.translation),
+            matrix2: GMat2::select(mask, if_true.matrix2, if_false.matrix2),
+            translation: GVec2::select(mask, if_true.translation, if_false.translation),
         }
     }
 
@@ -303,7 +306,7 @@ impl<T: Real> GAffine2<T> {
     /// [comparing floating point numbers](https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition/).
     #[inline]
     #[must_use]
-    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Bool {
+    pub fn abs_diff_eq(&self, rhs: Self, max_abs_diff: T) -> T::Mask {
         self.matrix2.abs_diff_eq(rhs.matrix2, max_abs_diff)
             & self.translation.abs_diff_eq(rhs.translation, max_abs_diff)
     }
@@ -314,14 +317,14 @@ impl<T: Float> GAffine2<T> {
     /// If any element is either `NaN`, positive or negative infinity, this will return `false`.
     #[inline]
     #[must_use]
-    pub fn is_finite(&self) -> T::Bool {
+    pub fn is_finite(&self) -> T::Mask {
         self.matrix2.is_finite() & self.translation.is_finite()
     }
 
     /// Returns `true` if any elements are `NaN`.
     #[inline]
     #[must_use]
-    pub fn is_nan(&self) -> T::Bool {
+    pub fn is_nan(&self) -> T::Mask {
         self.matrix2.is_nan() | self.translation.is_nan()
     }
 }
