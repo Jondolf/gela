@@ -1318,17 +1318,15 @@ impl<T: Float> GVec4<T> {
 
     /// Returns `self` normalized to length `1.0` and the length of `self`.
     ///
-    /// If `self` is zero length, then `(Self::X, T::ZERO)` is returned.
+    /// If the length of `self` is zero or non-finite, the direction falls back to `Self::X`.
+    /// The length is always returned as computed, so it may be zero, infinite, or NaN.
     #[inline]
     #[must_use]
     pub fn normalize_and_length(self) -> (Self, T) {
         let length = self.length();
-        let rcp = T::ONE / length;
-        let mask = rcp.is_finite() & rcp.num_gt(T::ZERO);
-        (
-            Self::select(mask, self * rcp, Self::X),
-            mask.select(length, T::ZERO),
-        )
+        let mask = length.num_gt(T::ZERO) & length.is_finite();
+        let rcp = T::ONE / mask.select(length, T::ONE);
+        (Self::select(mask, self * rcp, Self::X), length)
     }
 
     /// Returns a vector containing each element of `self` raised to the power of `n`.

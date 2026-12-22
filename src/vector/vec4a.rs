@@ -1139,16 +1139,16 @@ impl Vec4A {
 
     /// Returns `self` normalized to length `1.0` and the length of `self`.
     ///
-    /// If `self` is zero length, then `(Self::X, 0.0)` is returned.
+    /// If the length of `self` is zero or non-finite, the direction falls back to `Self::X`.
+    /// The length is always returned as computed, so it may be zero, infinite, or NaN.
     #[inline]
     #[must_use]
     pub fn normalize_and_length(self) -> (Self, f32) {
         let length = self.length();
-        let rcp = 1.0 / length;
-        if Float::is_finite(rcp) && rcp > 0.0 {
-            (self * rcp, length)
+        if length > 0.0 && Float::is_finite(length) {
+            (self * (1.0 / length), length)
         } else {
-            (Self::X, 0.0)
+            (Self::X, length)
         }
     }
 
