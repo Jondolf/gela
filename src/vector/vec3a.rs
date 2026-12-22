@@ -1166,6 +1166,23 @@ impl Vec3A {
         mask_to_bvec(NumEq::num_ne(self.0, self.0))
     }
 
+    /// Returns `self` normalized to length `1.0` if possible, else returns `None`.
+    ///
+    /// In particular, if the input is zero (or very close to zero), or non-finite,
+    /// the result of this operation will be `None`.
+    ///
+    /// See also [`Self::normalize_or_zero()`].
+    #[inline]
+    #[must_use]
+    pub fn try_normalize(self) -> Option<Self> {
+        let rcp = self.length_recip();
+        if Float::is_finite(rcp) && rcp > 0.0 {
+            Some(self * rcp)
+        } else {
+            None
+        }
+    }
+
     /// Returns `self` normalized to length `1.0` if possible, else returns a fallback value.
     ///
     /// In particular, if the input is zero (or very close to zero), or non-finite,

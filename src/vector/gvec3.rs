@@ -12,7 +12,7 @@ use gnum::num::ScalarFloat;
 use gnum::{
     cmp::{NumEq, NumOrd},
     num::{Float, Int, Num, NumCast, Real, Signed, ops::*},
-    simd::{MaskLike, Select, SelectIndex, SimdLike},
+    simd::{MaskLike, OptionLike, Select, SelectIndex, SimdLike},
 };
 
 #[cfg(feature = "zerocopy")]
@@ -1279,6 +1279,24 @@ impl<T: Float> GVec3<T> {
     #[must_use]
     pub fn is_nan_mask(self) -> GVec3<T::Mask> {
         GVec3::new(self.x.is_nan(), self.y.is_nan(), self.z.is_nan())
+    }
+
+    /// Returns `self` normalized to length `1.0` if possible, else returns `None`.
+    ///
+    /// In particular, if the input is zero (or very close to zero), or non-finite,
+    /// the result of this operation will be `None`.
+    ///
+    /// For SIMD element types, this is evaluated for each lane, returning a
+    /// [`SimdOption`](gnum::simd::SimdOption) that is `None` in the lanes where
+    /// `self` could not be normalized.
+    ///
+    /// See also [`Self::normalize_or_zero()`].
+    #[inline]
+    #[must_use]
+    pub fn try_normalize(self) -> <T::Mask as MaskLike>::Option<Self> {
+        let rcp = self.length_recip();
+        let mask = rcp.is_finite() & rcp.num_gt(T::ZERO);
+        OptionLike::new(self * rcp, mask)
     }
 
     /// Returns `self` normalized to length `1.0` if possible, else returns a fallback value.
