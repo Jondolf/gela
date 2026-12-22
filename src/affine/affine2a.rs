@@ -268,6 +268,17 @@ impl Affine2A {
         }
     }
 
+    /// Returns the inverse of this transform, or `None` if the transform is not invertible,
+    /// or if the inverse is not finite.
+    #[inline]
+    #[must_use]
+    pub fn try_inverse(&self) -> Option<Self> {
+        self.matrix2.try_inverse().map(|matrix2| Self {
+            matrix2,
+            translation: -(matrix2 * self.translation),
+        })
+    }
+
     /// Returns true if the absolute difference of all elements between `self` and `rhs`
     /// is less than or equal to `max_abs_diff`.
     ///

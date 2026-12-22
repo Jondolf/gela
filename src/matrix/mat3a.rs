@@ -9,9 +9,8 @@ use core::{
 };
 
 use gnum::{
-    cmp::NumEq,
     num::{NumCast, Real},
-    simd::Select,
+    simd::{MaskLike, Select},
 };
 
 /// Creates a 3x3 column-major matrix with `f32` components, using SIMD vector types
@@ -438,6 +437,9 @@ impl Mat3A {
     /// Returns the inverse of `self`.
     ///
     /// If the matrix is not invertible the returned matrix will be invalid.
+    /// The returned matrix will also be invalid if the inverse is not finite,
+    /// which can happen when `self` contains very large or very small values.
+    /// Use [`Self::try_inverse`] or [`Self::inverse_or_zero`] to detect these cases.
     #[inline]
     #[must_use]
     pub fn inverse(&self) -> Self {
@@ -448,20 +450,26 @@ impl Mat3A {
         Self::from_cols(tmp0 * inv_det, tmp1 * inv_det, tmp2 * inv_det).transpose()
     }
 
-    /// Returns the inverse of `self` or `Mat3A::ZERO` if the matrix is not invertible.
+    /// Returns the inverse of `self` or `None` if the matrix is not invertible,
+    /// or if the inverse is not finite.
+    #[inline]
+    #[must_use]
+    pub fn try_inverse(&self) -> Option<Self> {
+        let inverted = self.inverse();
+        if inverted.is_finite() {
+            Some(inverted)
+        } else {
+            None
+        }
+    }
+
+    /// Returns the inverse of `self` or `Mat3A::ZERO` if the matrix is not invertible,
+    /// or if the inverse is not finite.
     #[inline]
     #[must_use]
     pub fn inverse_or_zero(&self) -> Self {
-        let tmp0 = self.y_axis.cross(self.z_axis);
-        let tmp1 = self.z_axis.cross(self.x_axis);
-        let tmp2 = self.x_axis.cross(self.y_axis);
-        let det = self.z_axis.dot(tmp2);
-        if det.num_ne(0.0) {
-            let inv_det = Vec3A::splat(Real::recip(det));
-            Self::from_cols(tmp0 * inv_det, tmp1 * inv_det, tmp2 * inv_det).transpose()
-        } else {
-            Self::ZERO
-        }
+        let inverted = self.inverse();
+        Self::select(inverted.is_finite(), inverted, Self::ZERO)
     }
 
     /// Transforms the given 2D vector as a point.
@@ -626,7 +634,10 @@ impl Mat3A {
     #[inline]
     #[must_use]
     pub fn is_finite(&self) -> bool {
-        self.x_axis.is_finite() & self.y_axis.is_finite() & self.z_axis.is_finite()
+        let mask = self.x_axis.is_finite_simd_mask()
+            & self.y_axis.is_finite_simd_mask()
+            & self.z_axis.is_finite_simd_mask();
+        MaskLike::to_bitmask(mask) & 0x7 == 0x7
     }
 
     /// Returns `true` if any elements are `NaN`.

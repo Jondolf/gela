@@ -11,7 +11,7 @@ use core::{
 
 use gnum::{
     num::{Float, NumCast, Real},
-    simd::{MaskLike, Select},
+    simd::{MaskLike, OptionLike, Select},
 };
 
 #[cfg(feature = "zerocopy")]
@@ -286,52 +286,57 @@ impl<T: Real> GMat2<T> {
         self.x_axis.x * self.y_axis.y - self.x_axis.y * self.y_axis.x
     }
 
-    /// If `CHECKED` is true then if the determinant is zero this function will return a tuple
-    /// containing a zero matrix and false. If the determinant is non zero a tuple containing the
-    /// inverted matrix and true is returned.
+    /// Returns the inverse of `self`.
     ///
-    /// If `CHECKED` is false then the determinant is not checked and if it is zero the resulting
-    /// inverted matrix will be invalid. Will panic if the determinant of `self` is zero when
-    /// `glam_assert` is enabled.
-    ///
-    /// A tuple containing the inverted matrix and a bool is used instead of an option here as
-    /// regular Rust enums put the discriminant first which can result in a lot of padding if the
-    /// matrix is aligned.
+    /// If the matrix is not invertible the returned matrix will be invalid.
+    /// The returned matrix will also be invalid if the inverse is not finite,
+    /// which can happen when `self` contains very large or very small values.
+    /// Use [`Self::try_inverse`] or [`Self::inverse_or_zero`] to detect these cases.
+    #[inline]
+    #[must_use]
+    pub fn inverse(&self) -> Self {
+        self.inverse_impl()
+    }
+
+    /// Computes the inverse of `self` without checking whether it is valid.
     #[inline(always)]
     #[must_use]
-    fn inverse_checked<const CHECKED: bool>(&self) -> (Self, T::Mask) {
-        let det = self.determinant();
-        let inv_det = det.recip();
-        let inverted = Self::new(
+    fn inverse_impl(&self) -> Self {
+        let inv_det = self.determinant().recip();
+        Self::new(
             self.y_axis.y * inv_det,
             self.x_axis.y * -inv_det,
             self.y_axis.x * -inv_det,
             self.x_axis.x * inv_det,
-        );
-        if CHECKED {
-            let invertible = det.num_ne(T::ZERO);
-            (Self::select(invertible, inverted, Self::ZERO), invertible)
-        } else {
-            (inverted, T::Mask::TRUE)
-        }
+        )
     }
+}
 
-    /// Returns the inverse of `self`.
+impl<T: Float> GMat2<T> {
+    /// Returns the inverse of `self` or `None` if the matrix is not invertible,
+    /// or if the inverse is not finite.
     ///
-    /// If the matrix is not invertible the returned matrix will be invalid.
+    /// For SIMD element types, this is evaluated for each lane, returning a
+    /// [`SimdOption`](gnum::simd::SimdOption) that is `None` in the lanes where
+    /// the matrix is not invertible or the inverse is not finite.
     #[inline]
     #[must_use]
-    pub fn inverse(&self) -> Self {
-        self.inverse_checked::<false>().0
+    pub fn try_inverse(&self) -> <T::Mask as MaskLike>::Option<Self> {
+        let inverted = self.inverse_impl();
+        OptionLike::new(inverted, inverted.is_finite())
     }
 
-    /// Returns the inverse of `self` or `Mat2::ZERO` if the matrix is not invertible.
+    /// Returns the inverse of `self` or `GMat2::ZERO` if the matrix is not invertible,
+    /// or if the inverse is not finite.
     #[inline]
     #[must_use]
     pub fn inverse_or_zero(&self) -> Self {
-        self.inverse_checked::<true>().0
+        let inverted = self.inverse_impl();
+        Self::select(inverted.is_finite(), inverted, Self::ZERO)
     }
+}
 
+impl<T: Real> GMat2<T> {
     /// Transforms a 2D vector.
     #[inline]
     #[must_use]

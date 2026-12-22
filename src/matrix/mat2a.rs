@@ -273,13 +273,25 @@ impl Mat2A {
     /// Returns the inverse of `self`.
     ///
     /// If the matrix is not invertible the returned matrix will be invalid.
+    /// The returned matrix will also be invalid if the inverse is not finite,
+    /// which can happen when `self` contains very large or very small values.
+    /// Use [`Self::try_inverse`] or [`Self::inverse_or_zero`] to detect these cases.
     #[inline]
     #[must_use]
     pub fn inverse(&self) -> Self {
         self.to_mat2().inverse().into()
     }
 
-    /// Returns the inverse of `self` or `Mat2A::ZERO` if the matrix is not invertible.
+    /// Returns the inverse of `self` or `None` if the matrix is not invertible,
+    /// or if the inverse is not finite.
+    #[inline]
+    #[must_use]
+    pub fn try_inverse(&self) -> Option<Self> {
+        self.to_mat2().try_inverse().map(Into::into)
+    }
+
+    /// Returns the inverse of `self` or `Mat2A::ZERO` if the matrix is not invertible,
+    /// or if the inverse is not finite.
     #[inline]
     #[must_use]
     pub fn inverse_or_zero(&self) -> Self {

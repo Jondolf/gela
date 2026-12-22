@@ -8,7 +8,7 @@ use core::{iter::Product, ops::*};
 
 use gnum::{
     num::{Float, NumCast, Real},
-    simd::{MaskLike, Select},
+    simd::{MaskLike, OptionLike, Select},
 };
 
 #[cfg(feature = "zerocopy")]
@@ -313,6 +313,21 @@ impl<T: Real> GAffine2<T> {
 }
 
 impl<T: Float> GAffine2<T> {
+    /// Returns the inverse of this transform, or `None` if the transform is not invertible,
+    /// or if the inverse is not finite.
+    ///
+    /// For SIMD element types, this is evaluated for each lane, returning a
+    /// [`SimdOption`](gnum::simd::SimdOption) that is `None` in the lanes where
+    /// the transform is not invertible or the inverse is not finite.
+    #[inline]
+    #[must_use]
+    pub fn try_inverse(&self) -> <T::Mask as MaskLike>::Option<Self> {
+        self.matrix2.try_inverse().map(|matrix2| Self {
+            matrix2,
+            translation: -(matrix2 * self.translation),
+        })
+    }
+
     /// Returns `true` if, and only if, all elements are finite.
     /// If any element is either `NaN`, positive or negative infinity, this will return `false`.
     #[inline]

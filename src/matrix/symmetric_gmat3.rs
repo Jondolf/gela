@@ -7,7 +7,7 @@ use core::{iter::Sum, ops::*};
 
 use gnum::{
     num::{Float, NumCast, Real},
-    simd::{MaskLike, Select},
+    simd::{MaskLike, OptionLike, Select},
 };
 
 #[cfg(feature = "zerocopy")]
@@ -501,29 +501,42 @@ impl<T: Real> SymmetricGMat3<T> {
     /// Returns the inverse of `self`.
     ///
     /// If the matrix is not invertible the returned matrix will be invalid.
+    /// The returned matrix will also be invalid if the inverse is not finite,
+    /// which can happen when `self` contains very large or very small values.
+    /// Use [`Self::try_inverse`] or [`Self::inverse_or_zero`] to detect these cases.
     #[inline]
     #[must_use]
     pub fn inverse(&self) -> Self {
         let (adjugate, determinant) = self.adjugate_and_determinant();
         adjugate.mul_scalar(determinant.recip())
     }
+}
 
-    /// Returns the inverse of `self` or `SymmetricGMat3::ZERO` if the matrix is not invertible.
+impl<T: Float> SymmetricGMat3<T> {
+    /// Returns the inverse of `self` or `None` if the matrix is not invertible,
+    /// or if the inverse is not finite.
+    ///
+    /// For SIMD element types, this is evaluated for each lane, returning a
+    /// [`SimdOption`](gnum::simd::SimdOption) that is `None` in the lanes where
+    /// the matrix is not invertible or the inverse is not finite.
+    #[inline]
+    #[must_use]
+    pub fn try_inverse(&self) -> <T::Mask as MaskLike>::Option<Self> {
+        let inverted = self.inverse();
+        OptionLike::new(inverted, inverted.is_finite())
+    }
+
+    /// Returns the inverse of `self` or `SymmetricGMat3::ZERO` if the matrix is not invertible,
+    /// or if the inverse is not finite.
     #[inline]
     #[must_use]
     pub fn inverse_or_zero(&self) -> Self {
-        let (adjugate, determinant) = self.adjugate_and_determinant();
-        let non_invertible = determinant.num_eq(T::ZERO);
-
-        if non_invertible.all() {
-            return Self::ZERO;
-        }
-
-        let inverted = adjugate.mul_scalar(determinant.recip());
-
-        Self::select(non_invertible, Self::ZERO, inverted)
+        let inverted = self.inverse();
+        Self::select(inverted.is_finite(), inverted, Self::ZERO)
     }
+}
 
+impl<T: Real> SymmetricGMat3<T> {
     /// Transforms a 3D vector.
     #[inline]
     #[must_use]

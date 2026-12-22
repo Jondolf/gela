@@ -13,7 +13,7 @@ use gnum::{
         Float, NumCast, Real, Signed,
         ops::{DivEuclid, RemEuclid},
     },
-    simd::{Reduce, Select, Shuffle4, SimdLike},
+    simd::{MaskLike, Reduce, Select, Shuffle4, SimdLike},
 };
 
 /// Creates a 4-dimensional vector with `f32` components, using SIMD vector types
@@ -1078,10 +1078,7 @@ impl Vec4A {
     #[inline]
     #[must_use]
     pub fn is_finite(self) -> bool {
-        Float::is_finite(self.x)
-            && Float::is_finite(self.y)
-            && Float::is_finite(self.z)
-            && Float::is_finite(self.w)
+        MaskLike::all(self.is_finite_simd_mask())
     }
 
     /// Performs [`is_finite`](gnum::num::Float::is_finite) on each element of self, returning a vector mask of the results.
@@ -1090,7 +1087,7 @@ impl Vec4A {
     #[inline]
     #[must_use]
     pub fn is_finite_mask(self) -> BVec4A {
-        mask_to_bvec(NumOrd::num_lt(self.0.abs(), Self::INFINITY.0))
+        mask_to_bvec(self.is_finite_simd_mask())
     }
 
     /// Returns `true` if any elements are `NaN`.
@@ -1263,6 +1260,17 @@ impl Vec4A {
         f32: NumCast<U>,
     {
         self.to_vec4().cast()
+    }
+}
+
+impl Vec4A {
+    /// Returns a SIMD mask of the elements of `self` that are finite.
+    ///
+    /// Unlike [`Self::is_finite_mask`], this does not go through [`BVec4A`], so the mask
+    /// can be combined and reduced without converting it back from an integer vector.
+    #[inline(always)]
+    pub(crate) fn is_finite_simd_mask(self) -> <f32x4 as SimdLike>::Mask {
+        NumOrd::num_lt(self.0.abs(), Self::INFINITY.0)
     }
 }
 

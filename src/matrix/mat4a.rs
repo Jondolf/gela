@@ -11,7 +11,7 @@ use core::{
 
 use gnum::{
     num::{NumCast, Real},
-    simd::Select,
+    simd::{MaskLike, Select},
 };
 
 /// Creates a 4x4 column-major matrix with `f32` components, using SIMD vector types
@@ -718,7 +718,7 @@ impl Mat4A {
         self.to_mat4().determinant()
     }
 
-    /// Returns the inverse of `self`, or [`Mat4A::ZERO`] if the matrix is not invertible.
+    /// Returns the inverse of `self`.
     ///
     /// This is bit-identical to [`Mat4::inverse`](crate::matrix::Mat4::inverse), but computed
     /// directly on the SIMD-aligned columns instead of round-tripping through the scalar
@@ -807,11 +807,6 @@ impl Mat4A {
         let row2 = shuffle::<0, 2, 0, 2>(row0, row1);
 
         let det = (x * row2).element_sum();
-
-        if det == 0.0 {
-            return Self::ZERO;
-        }
-
         let inv_det = det.recip();
         Self::from_cols(
             inv0 * inv_det,
@@ -824,17 +819,35 @@ impl Mat4A {
     /// Returns the inverse of `self`.
     ///
     /// If the matrix is not invertible the returned matrix will be invalid.
+    /// The returned matrix will also be invalid if the inverse is not finite,
+    /// which can happen when `self` contains very large or very small values.
+    /// Use [`Self::try_inverse`] or [`Self::inverse_or_zero`] to detect these cases.
     #[inline]
     #[must_use]
     pub fn inverse(&self) -> Self {
         self.inverse_impl()
     }
 
-    /// Returns the inverse of `self` or `Mat4A::ZERO` if the matrix is not invertible.
+    /// Returns the inverse of `self` or `None` if the matrix is not invertible,
+    /// or if the inverse is not finite.
+    #[inline]
+    #[must_use]
+    pub fn try_inverse(&self) -> Option<Self> {
+        let inverted = self.inverse_impl();
+        if inverted.is_finite() {
+            Some(inverted)
+        } else {
+            None
+        }
+    }
+
+    /// Returns the inverse of `self` or `Mat4A::ZERO` if the matrix is not invertible,
+    /// or if the inverse is not finite.
     #[inline]
     #[must_use]
     pub fn inverse_or_zero(&self) -> Self {
-        self.inverse_impl()
+        let inverted = self.inverse_impl();
+        Self::select(inverted.is_finite(), inverted, Self::ZERO)
     }
 
     /// Transforms the given 3D vector as a point, applying perspective correction.
@@ -996,10 +1009,11 @@ impl Mat4A {
     #[inline]
     #[must_use]
     pub fn is_finite(&self) -> bool {
-        self.x_axis.is_finite()
-            & self.y_axis.is_finite()
-            & self.z_axis.is_finite()
-            & self.w_axis.is_finite()
+        let mask = self.x_axis.is_finite_simd_mask()
+            & self.y_axis.is_finite_simd_mask()
+            & self.z_axis.is_finite_simd_mask()
+            & self.w_axis.is_finite_simd_mask();
+        MaskLike::all(mask)
     }
 
     /// Returns `true` if any elements are `NaN`.
