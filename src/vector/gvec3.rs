@@ -1869,6 +1869,13 @@ impl GVec3<f64> {
     }
 }
 
+impl<T: Copy + Select<M>, M: MaskLike> Select<M> for GVec3<T> {
+    #[inline]
+    fn select(mask: M, true_values: Self, false_values: Self) -> Self {
+        GVec3::select(mask, true_values, false_values)
+    }
+}
+
 impl<T: Copy + Add<Output = T>> Add for GVec3<T> {
     type Output = Self;
     #[inline]

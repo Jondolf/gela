@@ -1422,11 +1422,12 @@ impl Vec3A {
     pub(crate) const fn from_register(r: f32x4) -> Self {
         Self(r)
     }
+}
 
-    /// Returns the SIMD register of `self`.
-    #[inline(always)]
-    pub(crate) const fn register(self) -> f32x4 {
-        self.0
+impl Select<bool> for Vec3A {
+    #[inline]
+    fn select(mask: bool, true_values: Self, false_values: Self) -> Self {
+        Vec3A::select(mask, true_values, false_values)
     }
 }
 

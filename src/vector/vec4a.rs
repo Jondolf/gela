@@ -1257,6 +1257,13 @@ impl Vec4A {
     }
 }
 
+impl Select<bool> for Vec4A {
+    #[inline]
+    fn select(mask: bool, true_values: Self, false_values: Self) -> Self {
+        Vec4A::select(mask, true_values, false_values)
+    }
+}
+
 impl Deref for Vec4A {
     type Target = crate::deref::Vec4<f32>;
 

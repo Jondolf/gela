@@ -5,7 +5,10 @@ use crate::vector::{GVec3, Vec3A};
 
 use core::{iter::Product, ops::*};
 
-use gnum::num::{NumCast, Real};
+use gnum::{
+    num::{NumCast, Real},
+    simd::Select,
+};
 
 /// A 3D affine transform with `f32` components, using SIMD vector types
 /// on supported platforms.
@@ -409,6 +412,13 @@ impl Affine3A {
         f32: NumCast<U>,
     {
         self.to_affine3().cast()
+    }
+}
+
+impl Select<bool> for Affine3A {
+    #[inline]
+    fn select(mask: bool, true_values: Self, false_values: Self) -> Self {
+        Affine3A::select(mask, true_values, false_values)
     }
 }
 

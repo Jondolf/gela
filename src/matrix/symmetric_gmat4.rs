@@ -1079,6 +1079,13 @@ impl SymmetricGMat4<f64> {
     }
 }
 
+impl<T: Real + Select<M>, M: MaskLike> Select<M> for SymmetricGMat4<T> {
+    #[inline]
+    fn select(mask: M, true_values: Self, false_values: Self) -> Self {
+        SymmetricGMat4::select(mask, true_values, false_values)
+    }
+}
+
 impl<T: Real> Default for SymmetricGMat4<T> {
     #[inline]
     fn default() -> Self {

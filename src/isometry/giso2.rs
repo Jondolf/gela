@@ -232,6 +232,13 @@ impl<T: Real> GIso2<T> {
     }
 }
 
+impl<T: Real + Select<M>, M: MaskLike> Select<M> for GIso2<T> {
+    #[inline]
+    fn select(mask: M, true_values: Self, false_values: Self) -> Self {
+        GIso2::select(mask, true_values, false_values)
+    }
+}
+
 impl<T: Real> Default for GIso2<T> {
     #[inline]
     fn default() -> Self {

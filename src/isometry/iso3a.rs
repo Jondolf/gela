@@ -6,7 +6,10 @@ use crate::vector::{GVec3, Vec3A};
 
 use core::{iter::Product, ops::*};
 
-use gnum::num::{NumCast, Real};
+use gnum::{
+    num::{NumCast, Real},
+    simd::Select,
+};
 
 /// A 3D isometry with `f32` components, using SIMD vector types
 /// on supported platforms.
@@ -197,6 +200,13 @@ impl Iso3A {
         f32: NumCast<U>,
     {
         self.to_iso3().cast()
+    }
+}
+
+impl Select<bool> for Iso3A {
+    #[inline]
+    fn select(mask: bool, true_values: Self, false_values: Self) -> Self {
+        Iso3A::select(mask, true_values, false_values)
     }
 }
 

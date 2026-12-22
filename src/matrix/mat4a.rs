@@ -9,7 +9,10 @@ use core::{
     ops::*,
 };
 
-use gnum::num::{NumCast, Real};
+use gnum::{
+    num::{NumCast, Real},
+    simd::Select,
+};
 
 /// Creates a 4x4 column-major matrix with `f32` components, using SIMD vector types
 /// on supported platforms.
@@ -1041,6 +1044,13 @@ impl Mat4A {
         f32: NumCast<U>,
     {
         self.to_mat4().cast()
+    }
+}
+
+impl Select<bool> for Mat4A {
+    #[inline]
+    fn select(mask: bool, true_values: Self, false_values: Self) -> Self {
+        Mat4A::select(mask, true_values, false_values)
     }
 }
 

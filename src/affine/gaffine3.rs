@@ -552,6 +552,13 @@ impl GAffine3<f64> {
     }
 }
 
+impl<T: Real + Select<M>, M: MaskLike> Select<M> for GAffine3<T> {
+    #[inline]
+    fn select(mask: M, true_values: Self, false_values: Self) -> Self {
+        GAffine3::select(mask, true_values, false_values)
+    }
+}
+
 impl<T: Real> Default for GAffine3<T> {
     #[inline]
     fn default() -> Self {

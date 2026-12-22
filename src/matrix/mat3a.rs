@@ -11,6 +11,7 @@ use core::{
 use gnum::{
     cmp::NumEq,
     num::{NumCast, Real},
+    simd::Select,
 };
 
 /// Creates a 3x3 column-major matrix with `f32` components, using SIMD vector types
@@ -668,6 +669,13 @@ impl Mat3A {
         f32: NumCast<U>,
     {
         self.to_mat3().cast()
+    }
+}
+
+impl Select<bool> for Mat3A {
+    #[inline]
+    fn select(mask: bool, true_values: Self, false_values: Self) -> Self {
+        Mat3A::select(mask, true_values, false_values)
     }
 }
 

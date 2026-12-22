@@ -10,7 +10,10 @@ use core::{
 };
 
 use gimd::f32x4;
-use gnum::num::{NumCast, Real};
+use gnum::{
+    num::{NumCast, Real},
+    simd::Select,
+};
 
 /// Creates a 2x2 column-major matrix with `f32` components, using SIMD vector types
 /// on supported platforms.
@@ -405,6 +408,13 @@ impl Mat2A {
         f32: NumCast<U>,
     {
         self.to_mat2().cast()
+    }
+}
+
+impl Select<bool> for Mat2A {
+    #[inline]
+    fn select(mask: bool, true_values: Self, false_values: Self) -> Self {
+        Mat2A::select(mask, true_values, false_values)
     }
 }
 

@@ -13,7 +13,7 @@ use gimd::f32x4;
 use gnum::{
     cmp::NumOrd,
     num::{Float, NumCast, Real, Signed},
-    simd::{Reduce, Shuffle4, SimdLike},
+    simd::{Reduce, Select, Shuffle4, SimdLike},
 };
 
 /// Dot product of two 4-lane registers, matching `GVec4::<f32>::dot`.
@@ -696,6 +696,13 @@ impl Rot3A {
     #[inline(always)]
     pub(crate) const fn register(self) -> f32x4 {
         self.0
+    }
+}
+
+impl Select<bool> for Rot3A {
+    #[inline]
+    fn select(mask: bool, true_values: Self, false_values: Self) -> Self {
+        Rot3A::select(mask, true_values, false_values)
     }
 }
 

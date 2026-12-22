@@ -859,6 +859,13 @@ impl GMat3<f64> {
     }
 }
 
+impl<T: Real + Select<M>, M: MaskLike> Select<M> for GMat3<T> {
+    #[inline]
+    fn select(mask: M, true_values: Self, false_values: Self) -> Self {
+        GMat3::select(mask, true_values, false_values)
+    }
+}
+
 impl<T: Real> Default for GMat3<T> {
     #[inline]
     fn default() -> Self {
