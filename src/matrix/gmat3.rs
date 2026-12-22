@@ -224,23 +224,17 @@ impl<T: Real> GMat3<T> {
     #[inline]
     #[must_use]
     pub fn from_rotation(rotation: GRot3<T>) -> Self {
-        let x2 = rotation.x + rotation.x;
-        let y2 = rotation.y + rotation.y;
-        let z2 = rotation.z + rotation.z;
-        let xx = rotation.x * x2;
-        let xy = rotation.x * y2;
-        let xz = rotation.x * z2;
-        let yy = rotation.y * y2;
-        let yz = rotation.y * z2;
-        let zz = rotation.z * z2;
-        let wx = rotation.w * x2;
-        let wy = rotation.w * y2;
-        let wz = rotation.w * z2;
+        let (x, y, z, w) = rotation.into();
+        let (xx, yy, zz, ww) = (x * x, y * y, z * z, w * w);
+        let (x2, y2, z2) = (x + x, y + y, z + z);
+        let (xy, xz, yz) = (x * y2, x * z2, y * z2);
+        let (wx, wy, wz) = (w * x2, w * y2, w * z2);
+        let (a, b) = (ww - zz, xx - yy);
 
         Self::from_cols(
-            GVec3::new(T::ONE - (yy + zz), xy + wz, xz - wy),
-            GVec3::new(xy - wz, T::ONE - (xx + zz), yz + wx),
-            GVec3::new(xz + wy, yz - wx, T::ONE - (xx + yy)),
+            GVec3::new(a + b, xy + wz, xz - wy),
+            GVec3::new(xy - wz, a - b, yz + wx),
+            GVec3::new(xz + wy, yz - wx, (ww + zz) - (xx + yy)),
         )
     }
 

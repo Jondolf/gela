@@ -243,24 +243,12 @@ impl<T: Real> GMat4<T> {
     #[inline]
     #[must_use]
     fn quat_to_axes(rotation: GRot3<T>) -> (GVec4<T>, GVec4<T>, GVec4<T>) {
-        let (x, y, z, w) = rotation.into();
-        let x2 = x + x;
-        let y2 = y + y;
-        let z2 = z + z;
-        let xx = x * x2;
-        let xy = x * y2;
-        let xz = x * z2;
-        let yy = y * y2;
-        let yz = y * z2;
-        let zz = z * z2;
-        let wx = w * x2;
-        let wy = w * y2;
-        let wz = w * z2;
-
-        let x_axis = GVec4::new(T::ONE - (yy + zz), xy + wz, xz - wy, T::ZERO);
-        let y_axis = GVec4::new(xy - wz, T::ONE - (xx + zz), yz + wx, T::ZERO);
-        let z_axis = GVec4::new(xz + wy, yz - wx, T::ONE - (xx + yy), T::ZERO);
-        (x_axis, y_axis, z_axis)
+        let m = GMat3::from_rotation(rotation);
+        (
+            GVec4::from((m.x_axis, T::ZERO)),
+            GVec4::from((m.y_axis, T::ZERO)),
+            GVec4::from((m.z_axis, T::ZERO)),
+        )
     }
 
     /// Creates an affine transformation matrix from the given 3D `scale`, `rotation`, and `translation`.
