@@ -590,6 +590,33 @@ impl Rot3A {
         rhs * (w * w - b2) + b * (rhs.dot(b) * 2.0) + b.cross(rhs) * (w * 2.0)
     }
 
+    /// Returns the X axis rotated by `self`.
+    ///
+    /// This is equivalent to `self * GVec3::X`, but cheaper.
+    #[inline]
+    #[must_use]
+    pub fn x_axis(self) -> GVec3<f32> {
+        self.to_quat().x_axis()
+    }
+
+    /// Returns the Y axis rotated by `self`.
+    ///
+    /// This is equivalent to `self * GVec3::Y`, but cheaper.
+    #[inline]
+    #[must_use]
+    pub fn y_axis(self) -> GVec3<f32> {
+        self.to_quat().y_axis()
+    }
+
+    /// Returns the Z axis rotated by `self`.
+    ///
+    /// This is equivalent to `self * GVec3::Z`, but cheaper.
+    #[inline]
+    #[must_use]
+    pub fn z_axis(self) -> GVec3<f32> {
+        self.to_quat().z_axis()
+    }
+
     /// Multiplies two 3D rotations. If they are both normalized, the result will
     /// represent the combined rotation.
     ///

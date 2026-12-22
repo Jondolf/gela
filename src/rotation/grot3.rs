@@ -797,6 +797,51 @@ impl<T: Real> GRot3<T> {
             .add(b.cross(rhs).mul(w * two))
     }
 
+    /// Returns the X axis rotated by `self`.
+    ///
+    /// This is equivalent to `self * GVec3::X`, but cheaper.
+    #[inline]
+    #[must_use]
+    pub fn x_axis(self) -> GVec3<T> {
+        let (x, y, z, w) = (self.x, self.y, self.z, self.w);
+        let (y2, z2) = (y + y, z + z);
+        GVec3::new(
+            (w * w - z * z) + (x * x - y * y),
+            x * y2 + w * z2,
+            x * z2 - w * y2,
+        )
+    }
+
+    /// Returns the Y axis rotated by `self`.
+    ///
+    /// This is equivalent to `self * GVec3::Y`, but cheaper.
+    #[inline]
+    #[must_use]
+    pub fn y_axis(self) -> GVec3<T> {
+        let (x, y, z, w) = (self.x, self.y, self.z, self.w);
+        let (x2, y2, z2) = (x + x, y + y, z + z);
+        GVec3::new(
+            x * y2 - w * z2,
+            (w * w - z * z) - (x * x - y * y),
+            y * z2 + w * x2,
+        )
+    }
+
+    /// Returns the Z axis rotated by `self`.
+    ///
+    /// This is equivalent to `self * GVec3::Z`, but cheaper.
+    #[inline]
+    #[must_use]
+    pub fn z_axis(self) -> GVec3<T> {
+        let (x, y, z, w) = (self.x, self.y, self.z, self.w);
+        let (x2, y2, z2) = (x + x, y + y, z + z);
+        GVec3::new(
+            x * z2 + w * y2,
+            y * z2 - w * x2,
+            (w * w + z * z) - (x * x + y * y),
+        )
+    }
+
     /// Multiplies two 3D rotations. If they are both normalized, the result will
     /// represent the combined rotation.
     ///
@@ -1380,5 +1425,31 @@ impl<T: Real + core::fmt::Debug> core::fmt::Debug for GRot3<T> {
             .field(&self.z)
             .field(&self.w)
             .finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn axes_match_rotated_unit_vectors() {
+        // Arrange
+        let normalized = GRot3::<f32>::from_axis_angle(GVec3::new(1.0, -2.0, 0.5).normalize(), 2.3);
+        let unnormalized = GRot3::<f32>::from_xyzw(0.3, -0.7, 1.1, 0.4);
+
+        for rotation in [normalized, unnormalized] {
+            // Act
+            let axes = [rotation.x_axis(), rotation.y_axis(), rotation.z_axis()];
+
+            // Assert
+            let expected = [GVec3::X, GVec3::Y, GVec3::Z].map(|axis| rotation.mul_vec3(axis));
+            for (axis, expected) in axes.into_iter().zip(expected) {
+                assert!(
+                    (axis - expected).length() < 1.0e-6,
+                    "{axis:?} != {expected:?}"
+                );
+            }
+        }
     }
 }

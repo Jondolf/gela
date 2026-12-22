@@ -388,6 +388,24 @@ impl<T: Real> GRot2<T> {
         )
     }
 
+    /// Returns the X axis rotated by `self`.
+    ///
+    /// This is equivalent to `self * GVec2::X`, but cheaper.
+    #[inline]
+    #[must_use]
+    pub fn x_axis(self) -> GVec2<T> {
+        GVec2::new(self.cos, self.sin)
+    }
+
+    /// Returns the Y axis rotated by `self`.
+    ///
+    /// This is equivalent to `self * GVec2::Y`, but cheaper.
+    #[inline]
+    #[must_use]
+    pub fn y_axis(self) -> GVec2<T> {
+        GVec2::new(-self.sin, self.cos)
+    }
+
     /// Multiplies two 2D rotations. If they are both normalized, the result will
     /// represent the combined rotation.
     ///
@@ -943,5 +961,26 @@ impl<T: Real + core::fmt::Debug> core::fmt::Debug for GRot2<T> {
             .field(&self.cos)
             .field(&self.sin)
             .finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn axes_match_rotated_unit_vectors() {
+        // Arrange
+        let normalized = GRot2::<f32>::from_radians(2.3);
+        let unnormalized = GRot2::<f32>::from_cos_sin(0.4, -1.3);
+
+        for rotation in [normalized, unnormalized] {
+            // Act
+            let axes = [rotation.x_axis(), rotation.y_axis()];
+
+            // Assert
+            let expected = [GVec2::X, GVec2::Y].map(|axis| rotation.mul_vec2(axis));
+            assert_eq!(axes, expected);
+        }
     }
 }
